@@ -17,7 +17,7 @@ local function serverHop()
     local tp = game:GetService("TeleportService")
 
     local res = req({
-        Url = "https://games.roblox.com/v1/games/"..game.PlaceId.."/servers/Public?sortOrder=Desc&limit=100&excludeFullGames=true",
+        Url = "https://games.roblox.com/v1/games/"..game.PlaceId.."/servers/Public?sortOrder=Asc&limit=100&excludeFullGames=true",
         Method = "GET"
     })
 
@@ -28,13 +28,20 @@ local function serverHop()
 
     for _, v in ipairs(data.data) do
         if v.id ~= game.JobId and v.playing < v.maxPlayers then
-            table.insert(servers, v.id)
+            table.insert(servers, v)
         end
     end
 
-    if #servers > 0 then
-        game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, servers[math.random(1, #servers)])
-    end
+    if #servers == 0 then return end
+
+    table.sort(servers, function(a, b)
+        return a.playing < b.playing
+    end)
+
+    local maxRange = math.min(30, #servers)
+    local chosen = servers[math.random(1, maxRange)]
+
+    tp:TeleportToPlaceInstance(game.PlaceId, chosen.id)
 end
 
 local container = workspace:WaitForChild("TimedBossSpawn_JinwooBoss_Container")
