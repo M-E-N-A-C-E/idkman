@@ -1,0 +1,129 @@
+local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/M-E-N-A-C-E/idkman/refs/heads/main/Orion-Draggable.txt"))()
+
+function ntfy(nam, cont)
+    OrionLib:MakeNotification({
+        Name = nam,
+        Content = cont,
+        Image = "rbxassetid://4483345998",
+        Time = 6
+    })
+end
+
+local function serverHop()
+    local req = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
+    if not req then return end
+
+    local hs = game:GetService("HttpService")
+    local tp = game:GetService("TeleportService")
+
+    local res = req({
+        Url = "https://games.roblox.com/v1/games/"..game.PlaceId.."/servers/Public?sortOrder=Desc&limit=100&excludeFullGames=true",
+        Method = "GET"
+    })
+
+    if res.StatusCode ~= 200 then return end
+
+    local data = hs:JSONDecode(res.Body)
+    local servers = {}
+
+    for _, v in ipairs(data.data) do
+        if v.id ~= game.JobId and v.playing < v.maxPlayers then
+            table.insert(servers, v.id)
+        end
+    end
+
+    if #servers > 0 then
+        game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, servers[math.random(1, #servers)])
+    end
+end
+
+local container = workspace:WaitForChild("TimedBossSpawn_JinwooBoss_Container")
+
+local function toSeconds(text)
+    local m, s = text:match("(%d+):(%d+)")
+    if m and s then
+        return tonumber(m) * 60 + tonumber(s)
+    end
+end
+
+local function formatTime(sec)
+    local m = math.floor(sec / 60)
+    local s = sec % 60
+    return string.format("%d:%02d", m, s)
+end
+
+local function getCountdown(gui)
+    for _, v in ipairs(gui:GetDescendants()) do
+        if v:IsA("TextLabel") and v.Text:match("%d+:%d+") then
+            return v
+        end
+    end
+end
+
+local function hookBoss(boss)
+    ntfy("Jinwoo", "Jinwoo exists")
+
+    local gui = boss:FindFirstChildOfClass("BillboardGui")
+    if not gui then return end
+
+    local decided = false
+
+    local function decide(label)
+        if decided then return end
+
+        local secs = toSeconds(label.Text)
+        if not secs then return end
+
+        if secs < 60 then
+            decided = true
+            ntfy("Jinwoo", "Below 1 minute: "..label.Text)
+        else
+            decided = true
+            ntfy("Jinwoo", "Not below 1 minute")
+            ntfy("Jinwoo", "Current: "..label.Text)
+
+            local diff = secs - 60
+            ntfy("Jinwoo", "Until 1:00 -> "..formatTime(diff))
+
+            task.wait(1)
+            serverHop()
+        end
+    end
+
+    local function check()
+        local label = getCountdown(gui)
+        if label then
+            decide(label)
+        else
+            if not decided then
+                decided = true
+                ntfy("Jinwoo", "No countdown, hopping...")
+                task.wait(1)
+                serverHop()
+            end
+        end
+    end
+
+    check()
+
+    gui.DescendantAdded:Connect(function(v)
+        if v:IsA("TextLabel") and v.Text:match("%d+:%d+") then
+            decide(v)
+        end
+    end)
+end
+
+local boss = container:FindFirstChild("TimedBossSpawn_JinwooBoss")
+if boss then
+    hookBoss(boss)
+else
+    ntfy("Jinwoo", "Not found, hopping...")
+    task.wait(1)
+    serverHop()
+end
+
+container.ChildAdded:Connect(function(child)
+    if child.Name == "TimedBossSpawn_JinwooBoss" then
+        hookBoss(child)
+    end
+end)
